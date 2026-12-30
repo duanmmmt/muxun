@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>幕寻 · 电影搜索</title>
+<style>
+:root{--blue:#1959e7;--ink:#142544;--sub:#526581;--line:#dce6f3;--pale:#edf4ff;--soft:#f6f9fe}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:16px/1.6 "Microsoft YaHei","PingFang SC",sans-serif;background:linear-gradient(180deg,#eaf3ff 0,#f6faff 330px,#fff 650px) no-repeat;min-height:100vh}
+main{max-width:872px;margin:auto;padding:0 24px 40px}
+header,.bar,.row,.brand,button,a,form,.hint,.meta,.tabs{display:flex;align-items:center}
+header,.bar,.row,.hint{justify-content:space-between}
+header{max-width:1170px;padding:20px 30px;margin:auto}
+button,a{font:inherit;font-size:14px;justify-content:center;min-height:44px;color:inherit;border-radius:12px;border:0;padding:0 15px;cursor:pointer;text-decoration:none;background:transparent;gap:7px;transition:transform .15s,opacity .15s}
+a,button{touch-action:manipulation}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #659bff;outline-offset:3px}
+button:hover,a:hover{transform:scale(1.025)}button:active,a:active{transform:scale(.97)}
+.brand{font-size:22px;font-weight:bold;letter-spacing:1px;padding:0;gap:10px}
+#info{color:var(--sub);padding:0 5px;font-weight:500}
+#hero{text-align:center;padding:clamp(24px,7vh,90px) 0 25px}
+#hero svg{display:block;margin:auto}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.35;letter-spacing:-.04em;margin:18px 0 8px}
+p,small,footer{color:var(--sub);font-size:14px;margin:0}
+#hero p{font-size:16px}
+.search{position:relative;max-width:724px;margin:auto;z-index:2}
+form{background:#fff;border:1px solid #bdd2ed;box-shadow:0 9px 34px #23579812;padding:8px;border-radius:19px;gap:10px}
+form:focus-within{outline:2px solid #4180ff;border-color:transparent}
+form svg{margin-left:12px;color:#536b91;flex:none}
+input{min-width:0;flex:1;font:inherit;font-size:18px;color:inherit;outline:none;border:0;padding:0}
+input::placeholder{color:#657995}
+.primary{background:var(--blue);color:white;font-weight:600;font-size:16px;min-height:50px;padding:0 28px}
+#hints{position:absolute;width:100%;top:calc(100% + 8px);background:white;border:1px solid var(--line);padding:7px;border-radius:17px;box-shadow:0 18px 38px #123b761f;max-height:min(345px,48vh);overflow:auto}
+.hint{width:100%;font-size:16px;text-align:left;gap:8px;transform:none!important}
+.hint:hover,.hint[aria-selected=true],.soft{background:var(--pale);color:#184ab7}
+.hint span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.hint small{white-space:nowrap;font-size:13px}
+#quick,#similar{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px;margin:24px auto}
+#quick button,#similar button{background:#fff;color:#2b4e7a;border:1px solid var(--line);border-radius:24px}
+#quick button:hover,#similar button:hover{border-color:#8bb3fd}
+footer{font-size:13px;text-align:center;line-height:1.9;margin:48px auto 0;max-width:580px;padding:0 8px}
+body.has-results #hero,body.has-results #quick{display:none}
+body.has-results .search{max-width:none;margin-top:12px}
+#progress{margin:20px 0 12px;gap:8px}
+#status{font-size:15px;overflow-wrap:anywhere}
+#progress button{padding:0 6px;flex-shrink:0;color:var(--blue)}
+#progress button:hover{text-decoration:underline}
+#summary{padding:12px 16px;border-radius:15px;background:white;border:1px solid var(--line);margin-bottom:18px}
+#summary .bar{font-size:14px;border-bottom:1px solid #eef3fb;min-height:44px}
+#summary .bar:last-child{border:0}
+#similar{justify-content:flex-start;margin:12px 0 20px}
+#similar:empty,#results:empty{display:none}
+#results{display:grid;gap:14px}
+article{background:white;border:1px solid var(--line);border-radius:20px;padding:20px 24px;box-shadow:0 4px 19px #23579808}
+.head{gap:12px}h2{font-size:21px;margin:0;overflow-wrap:anywhere;line-height:1.45}
+.meta{gap:7px;flex-wrap:wrap;font-size:14px;color:var(--sub);margin-top:4px}
+.head button{white-space:nowrap;flex:none}
+.tabs{margin:18px 0 4px;flex-wrap:wrap;gap:4px;border-top:1px solid var(--line);padding-top:12px}
+.tabs button{border-radius:10px;padding:0 12px;color:#49607f}
+.tabs button[aria-pressed=true]{background:var(--pale);font-weight:600;color:#174abf}
+.note{font-size:13px;padding:6px 0}
+.row{gap:13px;padding:14px 0;border-bottom:1px solid #e6edf8;justify-content:flex-start}
+.row:last-child{border-bottom:0;padding-bottom:0}
+.row b{font-size:16px;font-weight:600}
+.row>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.row small{font-size:13px;display:block}
+.quality{font-size:14px;font-weight:650;background:#eaf2ff;color:#164ab4;border-radius:9px;min-width:78px;text-align:center;padding:6px 9px}
+.gray{background:#f0f3f8;color:#52617a;font-weight:500}
+.row a{flex:none;min-height:44px;min-width:96px;font-size:15px;padding:0 15px}
+.row a svg{width:14px;fill:currentColor}
+.empty{text-align:center;padding:35px 10px;color:var(--sub)}
+.empty button{margin:16px auto 0}
+dialog{padding:24px;max-width:min(450px,92%);border:1px solid var(--line);border-radius:22px;color:var(--ink)}
+dialog::backdrop{background:#0c234b55}dialog p{margin:14px auto;line-height:1.8}dialog button{width:100%}
+[hidden]{display:none!important}
+header,main,.row,article,#hints,#summary,dialog[open],.hint{animation:in .22s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+@keyframes exit{to{opacity:0;transform:translateY(-3px)}}
+.closing{animation:exit .13s ease-in forwards!important}
+@media(max-width:620px){
+header{padding:13px 18px}main{padding:0 15px 24px}#hero{padding-top:clamp(22px,5vh,46px)}#hero p{font-size:14px}
+#hero svg{width:184px;height:94px}form{gap:5px;padding:6px}form svg{margin-left:6px;width:20px}input{font-size:16px}.primary{min-height:46px;padding:0 18px}
+#quick{max-width:315px;margin-top:20px}#quick button,#similar button{padding:0 12px}
+#progress{margin:10px 0 6px}article{padding:16px;border-radius:16px}.head button{padding:0 10px}
+h2{font-size:19px}.meta{font-size:13px}.tabs{gap:2px}.tabs button{padding:0 9px}.row{gap:10px}
+.quality{min-width:66px;padding:5px 6px;font-size:13px}.row a{min-width:73px;padding:0 11px;font-size:14px}
+.row b{font-size:15px}.row small,.note{font-size:12px}.row a svg{display:none}
+body.has-results .search{margin-top:6px}footer{margin-top:30px}
+}
+@media(max-width:370px){.row{gap:6px}.tabs button{padding:0 6px}.head{gap:4px}article{padding:13px}.row a{min-width:64px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;transform:none!important}}
+</style></head><body>
+<header><button class="brand" aria-label="幕寻首页"><svg width="34" height="34" viewBox="0 0 36 36"><rect width="36" height="36" fill="#1959e7" rx="10"/><path fill="white" d="M12 8L28 18 12 28Z"/></svg>幕寻</button>
+<button id="info"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7v1"/></svg>搜索说明</button></header>
+<main>
+<div id="hero">
+<svg width="224" height="104" viewBox="0 0 224 104" aria-hidden="true">
+<defs><linearGradient id="sky" x2="1" y2="1"><stop stop-color="#1950cf"/><stop offset="1" stop-color="#89ceff"/></linearGradient></defs>
+<g transform="rotate(-8 110 52)"><rect x="43" y="12" width="140" height="82" rx="9" fill="#143484"/><path stroke="#eef6ff" stroke-width="5" stroke-dasharray="7 5" d="M50 19H177 M50 87H177"/><rect x="49" y="26" width="128" height="54" rx="3" fill="url(#sky)"/><circle cx="137" cy="47" r="14" fill="#fff6d4"/><path d="M49 70L84 41 118 68 151 53 177 64V80H49" fill="#a7dfff"/><path d="M49 60L90 72 124 58 145 68 177 54V80H49" fill="#2462e4"/><path d="M49 78L81 65 124 76 177 64V80H49" fill="#103495"/></g>
+<path fill="#3174fa" d="M20 42l3 9 9 3-9 3-3 9-3-9-9-3 9-3zM202 16l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/></svg>
+<h1>今天想看什么电影？</h1><p>输入片名、别名或拼音，在官方平台找到这部电影。</p></div>
+<div class="search"><form role="search" autocomplete="off">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+<input type="search" maxlength="64" role="combobox" aria-label="电影名" aria-autocomplete="list" aria-controls="hints" aria-expanded="false" placeholder="片名、部分文字或拼音首字母" required>
+<button class="primary">搜索</button></form>
+<div id="hints" role="listbox" hidden></div></div>
+<div id="quick"><button>欢迎来龙餐馆</button><button>星际穿越</button><button>让子弹飞</button><button>千与千寻</button></div>
+<div class="bar" id="progress" hidden><p id="status" role="status"></p><button id="report" aria-expanded="false" aria-controls="summary">来源状态</button></div>
+<div id="summary" hidden></div><div id="similar"></div><section id="results" aria-label="搜索结果"></section>
+<footer>幕寻是电影搜索工具，不存储或播放影片。<br>平台片库、地区限制及会员权益以平台页面为准。</footer>
+</main>
+<dialog><h2>关于幕寻</h2><p>轻量版在本机完成片名、别名和拼音联想，内置少量历史收录的官网入口（非实时）。其余片名可一键去平台搜索。只有你点击平台后才会离开本页。</p><p>没有查到正片不等于平台没有版权。你也可以带着片名去平台自己搜。平台搜索入口不是该片已上架的证明。</p><p>不收集登录信息，不存储或转播影视内容。</p><button class="primary">知道了</button></dialog>
+<script>/**
+ * Fuse.js v7.1.0 - Lightweight fuzzy-search (http://fusejs.io)
+ *
+ * Copyright (c) 2025 Kiro Risk (http://kiro.me)
+ * All Rights Reserved. Apache Software License 2.0
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ */
+var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if(Object.getOwnPropertySymbols){var r=Object.getOwnPropertySymbols(e);t&&(r=r.filter((function(t){return Object.getOwnPropertyDescriptor(e,t).enumerable}))),n.push.apply(n,r)}return n}function t(t){for(var n=1;n<arguments.length;n++){var r=null!=arguments[n]?arguments[n]:{};n%2?e(Object(r),!0).forEach((function(e){o(t,e,r[e])})):Object.getOwnPropertyDescriptors?Object.defineProperties(t,Object.getOwnPropertyDescriptors(r)):e(Object(r)).forEach((function(e){Object.defineProperty(t,e,Object.getOwnPropertyDescriptor(r,e))}))}return t}function n(e){return n="function"==typeof Symbol&&"symbol"==typeof Symbol.iterator?function(e){return typeof e}:function(e){return e&&"function"==typeof Symbol&&e.constructor===Symbol&&e!==Symbol.prototype?"symbol":typeof e},n(e)}function r(e,t){if(!(e instanceof t))throw new TypeError("Cannot call a class as a function")}function u(e,t){for(var n=0;n<t.length;n++){var r=t[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(e,s(r.key),r)}}function i(e,t,n){return t&&u(e.prototype,t),n&&u(e,n),Object.defineProperty(e,"prototype",{writable:!1}),e}function o(e,t,n){return(t=s(t))in e?Object.defineProperty(e,t,{value:n,enumerable:!0,configurable:!0,writable:!0}):e[t]=n,e}function a(e){return function(e){if(Array.isArray(e))return c(e)}(e)||function(e){if("undefined"!=typeof Symbol&&null!=e[Symbol.iterator]||null!=e["@@iterator"])return Array.from(e)}(e)||function(e,t){if(e){if("string"==typeof e)return c(e,t);var n=Object.prototype.toString.call(e).slice(8,-1);return"Object"===n&&e.constructor&&(n=e.constructor.name),"Map"===n||"Set"===n?Array.from(e):"Arguments"===n||/^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)?c(e,t):void 0}}(e)||function(){throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.")}()}function c(e,t){(null==t||t>e.length)&&(t=e.length);for(var n=0,r=new Array(t);n<t;n++)r[n]=e[n];return r}function s(e){var t=function(e,t){if("object"!=typeof e||null===e)return e;var n=e[Symbol.toPrimitive];if(void 0!==n){var r=n.call(e,t||"default");if("object"!=typeof r)return r;throw new TypeError("@@toPrimitive must return a primitive value.")}return("string"===t?String:Number)(e)}(e,"string");return"symbol"==typeof t?t:String(t)}function h(e){return Array.isArray?Array.isArray(e):"[object Array]"===p(e)}var l=1/0;function f(e){return null==e?"":function(e){if("string"==typeof e)return e;var t=e+"";return"0"==t&&1/e==-l?"-0":t}(e)}function d(e){return"string"==typeof e}function v(e){return"number"==typeof e}function g(e){return!0===e||!1===e||function(e){return function(e){return"object"===n(e)}(e)&&null!==e}(e)&&"[object Boolean]"==p(e)}function A(e){return null!=e}function y(e){return!e.trim().length}function p(e){return null==e?void 0===e?"[object Undefined]":"[object Null]":Object.prototype.toString.call(e)}var m=function(e){return"Missing ".concat(e," property in key")},C=function(e){return"Property 'weight' in key '".concat(e,"' must be a positive integer")},F=Object.prototype.hasOwnProperty,E=function(){function e(t){var n=this;r(this,e),this._keys=[],this._keyMap={};var u=0;t.forEach((function(e){var t=B(e);n._keys.push(t),n._keyMap[t.id]=t,u+=t.weight})),this._keys.forEach((function(e){e.weight/=u}))}return i(e,[{key:"get",value:function(e){return this._keyMap[e]}},{key:"keys",value:function(){return this._keys}},{key:"toJSON",value:function(){return JSON.stringify(this._keys)}}]),e}();function B(e){var t=null,n=null,r=null,u=1,i=null;if(d(e)||h(e))r=e,t=D(e),n=b(e);else{if(!F.call(e,"name"))throw new Error(m("name"));var o=e.name;if(r=o,F.call(e,"weight")&&(u=e.weight)<=0)throw new Error(C(o));t=D(o),n=b(o),i=e.getFn}return{path:t,id:n,weight:u,src:r,getFn:i}}function D(e){return h(e)?e:e.split(".")}function b(e){return h(e)?e.join("."):e}var k={useExtendedSearch:!1,getFn:function(e,t){var n=[],r=!1;return function e(t,u,i){if(A(t))if(u[i]){var o=t[u[i]];if(!A(o))return;if(i===u.length-1&&(d(o)||v(o)||g(o)))n.push(f(o));else if(h(o)){r=!0;for(var a=0,c=o.length;a<c;a+=1)e(o[a],u,i+1)}else u.length&&e(o,u,i+1)}else n.push(t)}(e,d(t)?t.split("."):t,0),r?n:n[0]},ignoreLocation:!1,ignoreFieldNorm:!1,fieldNormWeight:1},M=t(t(t(t({},{isCaseSensitive:!1,ignoreDiacritics:!1,includeScore:!1,keys:[],shouldSort:!0,sortFn:function(e,t){return e.score===t.score?e.idx<t.idx?-1:1:e.score<t.score?-1:1}}),{includeMatches:!1,findAllMatches:!1,minMatchCharLength:1}),{location:0,threshold:.6,distance:100}),k),w=/[^ ]+/g,x=function(){function e(){var t=arguments.length>0&&void 0!==arguments[0]?arguments[0]:{},n=t.getFn,u=void 0===n?M.getFn:n,i=t.fieldNormWeight,o=void 0===i?M.fieldNormWeight:i;r(this,e),this.norm=function(){var e=arguments.length>0&&void 0!==arguments[0]?arguments[0]:1,t=arguments.length>1&&void 0!==arguments[1]?arguments[1]:3,n=new Map,r=Math.pow(10,t);return{get:function(t){var u=t.match(w).length;if(n.has(u))return n.get(u);var i=1/Math.pow(u,.5*e),o=parseFloat(Math.round(i*r)/r);return n.set(u,o),o},clear:function(){n.clear()}}}(o,3),this.getFn=u,this.isCreated=!1,this.setIndexRecords()}return i(e,[{key:"setSources",value:function(){var e=arguments.length>0&&void 0!==arguments[0]?arguments[0]:[];this.docs=e}},{key:"setIndexRecords",value:function(){var e=arguments.length>0&&void 0!==arguments[0]?arguments[0]:[];this.records=e}},{key:"setKeys",value:function(){var e=this,t=arguments.length>0&&void 0!==arguments[0]?arguments[0]:[];this.keys=t,this._keysMap={},t.forEach((function(t,n){e._keysMap[t.id]=n}))}},{key:"create",value:function(){var e=this;!this.isCreated&&this.docs.length&&(this.isCreated=!0,d(this.docs[0])?this.docs.forEach((function(t,n){e._addString(t,n)})):this.docs.forEach((function(t,n){e._addObject(t,n)})),this.norm.clear())}},{key:"add",value:function(e){var t=this.size();d(e)?this._addString(e,t):this._addObject(e,t)}},{key:"removeAt",value:function(e){this.records.splice(e,1);for(var t=e,n=this.size();t<n;t+=1)this.records[t].i-=1}},{key:"getValueForItemAtKeyId",value:function(e,t){return e[this._keysMap[t]]}},{key:"size",value:function(){return this.records.length}},{key:"_addString",value:function(e,t){if(A(e)&&!y(e)){var n={v:e,i:t,n:this.norm.get(e)};this.records.push(n)}}},{key:"_addObject",value:function(e,t){var n=this,r={i:t,$:{}};this.keys.forEach((function(t,u){var i=t.getFn?t.getFn(e):n.getFn(e,t.path);if(A(i))if(h(i)){for(var o=[],a=[{nestedArrIndex:-1,value:i}];a.length;){var c=a.pop(),s=c.nestedArrIndex,l=c.value;if(A(l))if(d(l)&&!y(l)){var f={v:l,i:s,n:n.norm.get(l)};o.push(f)}else h(l)&&l.forEach((function(e,t){a.push({nestedArrIndex:t,value:e})}))}r.$[u]=o}else if(d(i)&&!y(i)){var v={v:i,n:n.norm.get(i)};r.$[u]=v}})),this.records.push(r)}},{key:"toJSON",value:function(){return{keys:this.keys,records:this.records}}}]),e}();function L(e,t){var n=arguments.length>2&&void 0!==arguments[2]?arguments[2]:{},r=n.getFn,u=void 0===r?M.getFn:r,i=n.fieldNormWeight,o=void 0===i?M.fieldNormWeight:i,a=new x({getFn:u,fieldNormWeight:o});return a.setKeys(e.map(B)),a.setSources(t),a.create(),a}function S(e){var t=arguments.length>1&&void 0!==arguments[1]?arguments[1]:{},n=t.errors,r=void 0===n?0:n,u=t.currentLocation,i=void 0===u?0:u,o=t.expectedLocation,a=void 0===o?0:o,c=t.distance,s=void 0===c?M.distance:c,h=t.ignoreLocation,l=void 0===h?M.ignoreLocation:h,f=r/e.length;if(l)return f;var d=Math.abs(a-i);return s?f+d/s:d?1:f}var _=32;function O(e,t,n){var r=arguments.length>3&&void 0!==arguments[3]?arguments[3]:{},u=r.location,i=void 0===u?M.location:u,o=r.distance,a=void 0===o?M.distance:o,c=r.threshold,s=void 0===c?M.threshold:c,h=r.findAllMatches,l=void 0===h?M.findAllMatches:h,f=r.minMatchCharLength,d=void 0===f?M.minMatchCharLength:f,v=r.includeMatches,g=void 0===v?M.includeMatches:v,A=r.ignoreLocation,y=void 0===A?M.ignoreLocation:A;if(t.length>_)throw new Error("Pattern length exceeds max of ".concat(_,"."));for(var p,m=t.length,C=e.length,F=Math.max(0,Math.min(i,C)),E=s,B=F,D=d>1||g,b=D?Array(C):[];(p=e.indexOf(t,B))>-1;){var k=S(t,{currentLocation:p,expectedLocation:F,distance:a,ignoreLocation:y});if(E=Math.min(k,E),B=p+m,D)for(var w=0;w<m;)b[p+w]=1,w+=1}B=-1;for(var x=[],L=1,O=m+C,j=1<<m-1,I=0;I<m;I+=1){for(var N=0,P=O;N<P;)S(t,{errors:I,currentLocation:F+P,expectedLocation:F,distance:a,ignoreLocation:y})<=E?N=P:O=P,P=Math.floor((O-N)/2+N);O=P;var W=Math.max(1,F-P+1),z=l?C:Math.min(F+P,C)+m,T=Array(z+2);T[z+1]=(1<<I)-1;for(var $=z;$>=W;$-=1){var K=$-1,J=n[e.charAt(K)];if(D&&(b[K]=+!!J),T[$]=(T[$+1]<<1|1)&J,I&&(T[$]|=(x[$+1]|x[$])<<1|1|x[$+1]),T[$]&j&&(L=S(t,{errors:I,currentLocation:K,expectedLocation:F,distance:a,ignoreLocation:y}))<=E){if(E=L,(B=K)<=F)break;W=Math.max(1,2*F-B)}}if(S(t,{errors:I+1,currentLocation:F,expectedLocation:F,distance:a,ignoreLocation:y})>E)break;x=T}var R={isMatch:B>=0,score:Math.max(.001,L)};if(D){var U=function(){for(var e=arguments.length>0&&void 0!==arguments[0]?arguments[0]:[],t=arguments.length>1&&void 0!==arguments[1]?arguments[1]:M.minMatchCharLength,n=[],r=-1,u=-1,i=0,o=e.length;i<o;i+=1){var a=e[i];a&&-1===r?r=i:a||-1===r||((u=i-1)-r+1>=t&&n.push([r,u]),r=-1)}return e[i-1]&&i-r>=t&&n.push([r,i-1]),n}(b,d);U.length?g&&(R.indices=U):R.isMatch=!1}return R}function j(e){for(var t={},n=0,r=e.length;n<r;n+=1){var u=e.charAt(n);t[u]=(t[u]||0)|1<<r-n-1}return t}var I=String.prototype.normalize?function(e){return e.normalize("NFD").replace(/[\u0300-\u036F\u0483-\u0489\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED\u0711\u0730-\u074A\u07A6-\u07B0\u07EB-\u07F3\u07FD\u0816-\u0819\u081B-\u0823\u0825-\u0827\u0829-\u082D\u0859-\u085B\u08D3-\u08E1\u08E3-\u0903\u093A-\u093C\u093E-\u094F\u0951-\u0957\u0962\u0963\u0981-\u0983\u09BC\u09BE-\u09C4\u09C7\u09C8\u09CB-\u09CD\u09D7\u09E2\u09E3\u09FE\u0A01-\u0A03\u0A3C\u0A3E-\u0A42\u0A47\u0A48\u0A4B-\u0A4D\u0A51\u0A70\u0A71\u0A75\u0A81-\u0A83\u0ABC\u0ABE-\u0AC5\u0AC7-\u0AC9\u0ACB-\u0ACD\u0AE2\u0AE3\u0AFA-\u0AFF\u0B01-\u0B03\u0B3C\u0B3E-\u0B44\u0B47\u0B48\u0B4B-\u0B4D\u0B56\u0B57\u0B62\u0B63\u0B82\u0BBE-\u0BC2\u0BC6-\u0BC8\u0BCA-\u0BCD\u0BD7\u0C00-\u0C04\u0C3E-\u0C44\u0C46-\u0C48\u0C4A-\u0C4D\u0C55\u0C56\u0C62\u0C63\u0C81-\u0C83\u0CBC\u0CBE-\u0CC4\u0CC6-\u0CC8\u0CCA-\u0CCD\u0CD5\u0CD6\u0CE2\u0CE3\u0D00-\u0D03\u0D3B\u0D3C\u0D3E-\u0D44\u0D46-\u0D48\u0D4A-\u0D4D\u0D57\u0D62\u0D63\u0D82\u0D83\u0DCA\u0DCF-\u0DD4\u0DD6\u0DD8-\u0DDF\u0DF2\u0DF3\u0E31\u0E34-\u0E3A\u0E47-\u0E4E\u0EB1\u0EB4-\u0EB9\u0EBB\u0EBC\u0EC8-\u0ECD\u0F18\u0F19\u0F35\u0F37\u0F39\u0F3E\u0F3F\u0F71-\u0F84\u0F86\u0F87\u0F8D-\u0F97\u0F99-\u0FBC\u0FC6\u102B-\u103E\u1056-\u1059\u105E-\u1060\u1062-\u1064\u1067-\u106D\u1071-\u1074\u1082-\u108D\u108F\u109A-\u109D\u135D-\u135F\u1712-\u1714\u1732-\u1734\u1752\u1753\u1772\u1773\u17B4-\u17D3\u17DD\u180B-\u180D\u1885\u1886\u18A9\u1920-\u192B\u1930-\u193B\u1A17-\u1A1B\u1A55-\u1A5E\u1A60-\u1A7C\u1A7F\u1AB0-\u1ABE\u1B00-\u1B04\u1B34-\u1B44\u1B6B-\u1B73\u1B80-\u1B82\u1BA1-\u1BAD\u1BE6-\u1BF3\u1C24-\u1C37\u1CD0-\u1CD2\u1CD4-\u1CE8\u1CED\u1CF2-\u1CF4\u1CF7-\u1CF9\u1DC0-\u1DF9\u1DFB-\u1DFF\u20D0-\u20F0\u2CEF-\u2CF1\u2D7F\u2DE0-\u2DFF\u302A-\u302F\u3099\u309A\uA66F-\uA672\uA674-\uA67D\uA69E\uA69F\uA6F0\uA6F1\uA802\uA806\uA80B\uA823-\uA827\uA880\uA881\uA8B4-\uA8C5\uA8E0-\uA8F1\uA8FF\uA926-\uA92D\uA947-\uA953\uA980-\uA983\uA9B3-\uA9C0\uA9E5\uAA29-\uAA36\uAA43\uAA4C\uAA4D\uAA7B-\uAA7D\uAAB0\uAAB2-\uAAB4\uAAB7\uAAB8\uAABE\uAABF\uAAC1\uAAEB-\uAAEF\uAAF5\uAAF6\uABE3-\uABEA\uABEC\uABED\uFB1E\uFE00-\uFE0F\uFE20-\uFE2F]/g,"")}:function(e){return e},N=function(){function e(t){var n=this,u=arguments.length>1&&void 0!==arguments[1]?arguments[1]:{},i=u.location,o=void 0===i?M.location:i,a=u.threshold,c=void 0===a?M.threshold:a,s=u.distance,h=void 0===s?M.distance:s,l=u.includeMatches,f=void 0===l?M.includeMatches:l,d=u.findAllMatches,v=void 0===d?M.findAllMatches:d,g=u.minMatchCharLength,A=void 0===g?M.minMatchCharLength:g,y=u.isCaseSensitive,p=void 0===y?M.isCaseSensitive:y,m=u.ignoreDiacritics,C=void 0===m?M.ignoreDiacritics:m,F=u.ignoreLocation,E=void 0===F?M.ignoreLocation:F;if(r(this,e),this.options={location:o,threshold:c,distance:h,includeMatches:f,findAllMatches:v,minMatchCharLength:A,isCaseSensitive:p,ignoreDiacritics:C,ignoreLocation:E},t=p?t:t.toLowerCase(),t=C?I(t):t,this.pattern=t,this.chunks=[],this.pattern.length){var B=function(e,t){n.chunks.push({pattern:e,alphabet:j(e),startIndex:t})},D=this.pattern.length;if(D>_){for(var b=0,k=D%_,w=D-k;b<w;)B(this.pattern.substr(b,_),b),b+=_;if(k){var x=D-_;B(this.pattern.substr(x),x)}}else B(this.pattern,0)}}return i(e,[{key:"searchIn",value:function(e){var t=this.options,n=t.isCaseSensitive,r=t.ignoreDiacritics,u=t.includeMatches;if(e=n?e:e.toLowerCase(),e=r?I(e):e,this.pattern===e){var i={isMatch:!0,score:0};return u&&(i.indices=[[0,e.length-1]]),i}var o=this.options,c=o.location,s=o.distance,h=o.threshold,l=o.findAllMatches,f=o.minMatchCharLength,d=o.ignoreLocation,v=[],g=0,A=!1;this.chunks.forEach((function(t){var n=t.pattern,r=t.alphabet,i=t.startIndex,o=O(e,n,r,{location:c+i,distance:s,threshold:h,findAllMatches:l,minMatchCharLength:f,includeMatches:u,ignoreLocation:d}),y=o.isMatch,p=o.score,m=o.indices;y&&(A=!0),g+=p,y&&m&&(v=[].concat(a(v),a(m)))}));var y={isMatch:A,score:A?g/this.chunks.length:1};return A&&u&&(y.indices=v),y}}]),e}(),P=[];function W(e,t){for(var n=0,r=P.length;n<r;n+=1){var u=P[n];if(u.condition(e,t))return new u(e,t)}return new N(e,t)}function z(e,t){var n=e.matches;t.matches=[],A(n)&&n.forEach((function(e){if(A(e.indices)&&e.indices.length){var n={indices:e.indices,value:e.value};e.key&&(n.key=e.key.src),e.idx>-1&&(n.refIndex=e.idx),t.matches.push(n)}}))}function T(e,t){t.score=e.score}var $=function(){function e(n){var u=arguments.length>1&&void 0!==arguments[1]?arguments[1]:{},i=arguments.length>2?arguments[2]:void 0;if(r(this,e),this.options=t(t({},M),u),this.options.useExtendedSearch)throw new Error("Extended search is not available");this._keyStore=new E(this.options.keys),this.setCollection(n,i)}return i(e,[{key:"setCollection",value:function(e,t){if(this._docs=e,t&&!(t instanceof x))throw new Error("Incorrect 'index' type");this._myIndex=t||L(this.options.keys,this._docs,{getFn:this.options.getFn,fieldNormWeight:this.options.fieldNormWeight})}},{key:"add",value:function(e){A(e)&&(this._docs.push(e),this._myIndex.add(e))}},{key:"remove",value:function(){for(var e=arguments.length>0&&void 0!==arguments[0]?arguments[0]:function(){return!1},t=[],n=0,r=this._docs.length;n<r;n+=1){var u=this._docs[n];e(u,n)&&(this.removeAt(n),n-=1,r-=1,t.push(u))}return t}},{key:"removeAt",value:function(e){this._docs.splice(e,1),this._myIndex.removeAt(e)}},{key:"getIndex",value:function(){return this._myIndex}},{key:"search",value:function(e){var t=(arguments.length>1&&void 0!==arguments[1]?arguments[1]:{}).limit,n=void 0===t?-1:t,r=this.options,u=r.includeMatches,i=r.includeScore,o=r.shouldSort,a=r.sortFn,c=r.ignoreFieldNorm,s=d(e)?d(this._docs[0])?this._searchStringList(e):this._searchObjectList(e):this._searchLogical(e);return function(e,t){var n=t.ignoreFieldNorm,r=void 0===n?M.ignoreFieldNorm:n;e.forEach((function(e){var t=1;e.matches.forEach((function(e){var n=e.key,u=e.norm,i=e.score,o=n?n.weight:null;t*=Math.pow(0===i&&o?Number.EPSILON:i,(o||1)*(r?1:u))})),e.score=t}))}(s,{ignoreFieldNorm:c}),o&&s.sort(a),v(n)&&n>-1&&(s=s.slice(0,n)),function(e,t){var n=arguments.length>2&&void 0!==arguments[2]?arguments[2]:{},r=n.includeMatches,u=void 0===r?M.includeMatches:r,i=n.includeScore,o=void 0===i?M.includeScore:i,a=[];return u&&a.push(z),o&&a.push(T),e.map((function(e){var n=e.idx,r={item:t[n],refIndex:n};return a.length&&a.forEach((function(t){t(e,r)})),r}))}(s,this._docs,{includeMatches:u,includeScore:i})}},{key:"_searchStringList",value:function(e){var t=W(e,this.options),n=this._myIndex.records,r=[];return n.forEach((function(e){var n=e.v,u=e.i,i=e.n;if(A(n)){var o=t.searchIn(n),a=o.isMatch,c=o.score,s=o.indices;a&&r.push({item:n,idx:u,matches:[{score:c,value:n,norm:i,indices:s}]})}})),r}},{key:"_searchLogical",value:function(e){throw new Error("Logical search is not available")}},{key:"_searchObjectList",value:function(e){var t=this,n=W(e,this.options),r=this._myIndex,u=r.keys,i=r.records,o=[];return i.forEach((function(e){var r=e.$,i=e.i;if(A(r)){var c=[];u.forEach((function(e,u){c.push.apply(c,a(t._findMatches({key:e,value:r[u],searcher:n})))})),c.length&&o.push({idx:i,item:r,matches:c})}})),o}},{key:"_findMatches",value:function(e){var t=e.key,n=e.value,r=e.searcher;if(!A(n))return[];var u=[];if(h(n))n.forEach((function(e){var n=e.v,i=e.i,o=e.n;if(A(n)){var a=r.searchIn(n),c=a.isMatch,s=a.score,h=a.indices;c&&u.push({score:s,key:t,value:n,idx:i,norm:o,indices:h})}}));else{var i=n.v,o=n.n,a=r.searchIn(i),c=a.isMatch,s=a.score,l=a.indices;c&&u.push({score:s,key:t,value:i,norm:o,indices:l})}return u}}]),e}();return $.version="7.1.0",$.createIndex=L,$.parseIndex=function(e){var t=arguments.length>1&&void 0!==arguments[1]?arguments[1]:{},n=t.getFn,r=void 0===n?M.getFn:n,u=t.fieldNormWeight,i=void 0===u?M.fieldNormWeight:u,o=e.keys,a=e.records,c=new x({getFn:r,fieldNormWeight:i});return c.setKeys(o),c.setIndexRecords(a),c},$.config=M,$},"object"==typeof exports&&"undefined"!=typeof module?module.exports=t():"function"==typeof define&&define.amd?define(t):(e="undefined"!=typeof globalThis?globalThis:e||self).Fuse=t();</script><script>const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
+const knownDirector=d=>d&&!/^(未知|不详|内详|暂无|待定|无|未定)$/.test(d)?norm(d):undefined
+function cleanQuery(s){
+ return s.trim().replace(/^(?:我想看|帮我找(?:一下)?|我要看|搜一下|请帮我找)\s*/,'').replace(/[《》]/g,'').trim()
+}
+function titleIndex(data,Fuse){
+ const entries=data.map(([title,spell,initials,...names])=>({title,key:norm(title),spell,initials,names:names.map(norm)}))
+ const fuse=new Fuse(entries,{keys:['key'],threshold:0.36,ignoreLocation:true,includeScore:true})
+ return function suggest(query){
+  const k=norm(query)
+  if(!k)return []
+  const scores=new Map()
+  const set=(title,score)=>{if(!scores.has(title)||scores.get(title)>score)scores.set(title,score)}
+  for(const {title,key,spell,initials,names} of entries){
+   if(key===k||names.includes(k))set(title,0)
+   else if(key.includes(k))set(title,(key.startsWith(k)?1:2)+(key.length-k.length)*.03)
+   else if(k.length>=2&&/^[a-z0-9]+$/.test(k)){
+    if(spell===k||initials===k)set(title,.1)
+    else if(initials.startsWith(k)||spell.startsWith(k)||names.some(n=>n.startsWith(k)))set(title,2+key.length*.03)
+   }else if(k.length>=2&&key.length<=2*k.length+2){
+    let i=0
+    for(const c of key)if(c===k[i])i++
+    if(i===k.length)set(title,3+(key.length-k.length)*.12)
+   }
+  }
+  if(k.length>=3&&scores.size<6)for(const {item,score} of fuse.search(k,{limit:10})){
+   if(score<=.35&&item.key.length>=k.length-1)set(item.title,4+score)
+  }
+  return [...scores].sort((a,b)=>a[1]-b[1]).slice(0,7).map(([title,score])=>({title,score}))
+ }
+}
+function quality(label){
+ if(!label)return {score:0,text:'未标画质'}
+ const s=label.toUpperCase()
+ if(/抢先|枪版|(?:^|[^A-Z])(?:TC|TS|CAM)(?![A-Z])|HDCAM|HDTC/.test(s))return {score:-1,text:'抢先版'}
+ if(/2160|4K/.test(s))return {score:6,text:'4K'}
+ if(/1440|2K/.test(s))return {score:5,text:'2K'}
+ if(/1080|FHD/.test(s))return {score:4,text:'1080P'}
+ if(/720/.test(s))return {score:3,text:'720P'}
+ if(/蓝光|高清|超清|HD|BD/.test(s))return {score:2,text:s.match(/蓝光|超清|高清|HD|BD/)[0]}
+ if(/480|标清|SD/.test(s))return {score:1,text:'标清'}
+ return {score:0,text:'未标画质'}
+}
+function groupFilms(rows,query){
+ const films=[]
+ const key=norm(query)
+ const order={bili:1,so:2}
+ const sorted=[...rows].sort((a,b)=>order[a.src]-order[b.src])
+ for(const r of sorted){
+  const name=norm(r.title)
+  const director=knownDirector(r.director)
+  const same=films.filter(f=>f.key===name)
+  const shared=same.find(f=>f.rows.some(o=>o.lines.some(l=>r.lines.some(t=>t.url===l.url))))
+  const possible=same.filter(f=>{
+   const d=knownDirector(f.director)
+   if(d&&director&&d!==director)return false
+   if(r.year&&f.year&&r.year!==f.year)return Boolean(d&&d===director&&r.src==='so')
+   return Boolean((r.year&&r.year===f.year)||(d&&d===director))
+  })
+  let film=shared??(possible.length===1?possible[0]:undefined)
+  if(!film){film={title:r.title,key:name,rows:[],lines:[]};films.push(film)}
+  film.rows.push(r)
+  if(!film.year&&/^\d{4}$/.test(r.year))film.year=r.year
+  if(!film.director&&director)film.director=r.director
+  if(!film.genre&&r.genre)film.genre=r.genre
+  for(const l of r.lines){
+   const exists=film.lines.find(x=>x.url===l.url)
+   if(!exists)film.lines.push({...l,cached:r.cached})
+   else if(l.access)exists.access=l.access
+  }
+ }
+ for(const film of films){
+  film.lines.sort((a,b)=>Number(!!a.official)-Number(!!b.official)||quality(b.label).score-quality(a.label).score)
+  film.rank=film.key===key?0:film.key.startsWith(key)?1:film.key.includes(key)?2:3
+ }
+ return films.sort((a,b)=>a.rank-b.rank||b.lines.length-a.lines.length||a.title.length-b.title.length)
+}
+
+const titles=[["肖申克的救赎","xiaoshenkedejiushu","xskdjs","The Shawshank Redemption","月黑高飞","刺激1995"],["霸王别姬","bawangbieji","bwbj","再见，我的妾","Farewell My Concubine"],["泰坦尼克号","taitannikehao","ttnkh","Titanic","铁达尼号(港","台)"],["阿甘正传","aganzhengzhuan","agzz","Forrest Gump","福雷斯特·冈普"],["千与千寻","qianyuqianxun","qyqx","千と千尋の神隠し","神隐少女","千与千寻的神隐"],["星际穿越","xingjichuanyue","xjcy","Interstellar","星际启示录","星际效应"],["美丽人生","meilirensheng","mlrs","La vita è bella","一个快乐的传说","Life Is Beautiful"],["这个杀手不太冷","zhegeshashoubutaileng","zgssbtl","Léon","终极追杀令","杀手莱昂"],["盗梦空间","daomengkongjian","dmkj","Inception","潜行凶间","全面启动"],["楚门的世界","chumendeshijie","cmdsj","The Truman Show","真人Show","真人戏"],["辛德勒的名单","xindeledemingdan","xdldmd","Schindler&#39;s List","舒特拉的名单","辛德勒名单"],["忠犬八公的故事","zhongquanbagongdegushi","zqbgdgs","Hachi: A Dog&#39;s Tale","秋田犬八千","忠犬小八"],["海上钢琴师","haishanggangqinshi","hsgqs","La leggenda del pianista sull&#39;oceano","声光伴我飞","一九零零的传奇"],["疯狂动物城","fengkuangdongwucheng","fkdwc","Zootopia","优兽大都会","动物方城市"],["三傻大闹宝莱坞","sanshadanaobaolaiwu","ssdnblw","3 Idiots","三个傻瓜","作死不离3兄弟"],["机器人总动员","jiqirenzongdongyuan","jqrzdy","WALL·E","太空奇兵·威E","瓦力"],["放牛班的春天","fangniubandechuntian","fnbdct","Les choristes","歌声伴我心","唱诗班男孩"],["控方证人","kongfangzhengren","kfzr","Witness for the Prosecution","雄才伟略","情妇"],["无间道","wujiandao","wjd","無間道","Infernal Affairs","Mou gaan dou"],["寻梦环游记","xunmenghuanyouji","xmhyj","Coco","玩转极乐园","可可夜总会"],["大话西游之大圣娶亲","dahuaxiyouzhidashengquqin","dhxyzdsqq","西遊記大結局之仙履奇緣","西游记完结篇仙履奇缘","齐天大圣西游记"],["熔炉","ronglu","rl","도가니","无声呐喊","漩涡"],["触不可及","chubukeji","cbkj","Intouchables","闪亮人生","逆转人生"],["教父","jiaofu","jf","The Godfather","Mario Puzo&#39;s The Godfather"],["哈利·波特与魔法石","haliboteyumofashi","hlbtymfs","Harry Potter and the Sorcerer&#39;s Stone","哈利波特1：神秘的魔法石(港","台)"],["末代皇帝","modaihuangdi","mdhd","The Last Emperor","末代皇帝溥仪","L&#39;ultimo imperatore"],["当幸福来敲门","dangxingfulaiqiaomen","dxflqm","The Pursuit of Happyness","寻找快乐的故事","追求快乐"],["龙猫","longmao","lm","となりのトトロ","邻居托托罗","邻家的豆豆龙"],["活着","huozhe","hz","人生","Lifetimes"],["怦然心动","pengranxindong","prxd","Flipped","萌动青春","青春萌动"],["蝙蝠侠：黑暗骑士","bianfuxiaheianqishi","bfxhaqs","The Dark Knight","蝙蝠侠前传2：黑暗骑士","黑暗骑士"],["指环王3：王者无敌","zhihuanwang3wangzhewudi","zhw3wzwd","The Lord of the Rings: The Return of the King","魔戒三部曲：王者再临(台","港)"],["我不是药神","wobushiyaoshen","wbsys","中国药神","印度药神"],["乱世佳人","luanshijiaren","lsjr","Gone with the Wind","飘"],["让子弹飞","rangzidanfei","rzdf","让子弹飞一会儿","火烧云"],["飞屋环游记","feiwuhuanyouji","fwhyj","Up","冲天救兵","天外奇迹"],["海蒂和爷爷","haidiheyeye","hdhyy","Heidi","飘零燕","海蒂"],["哈尔的移动城堡","haerdeyidongchengbao","hedydcb","ハウルの動く城","哈尔移动城堡","霍尔的移动城堡"],["十二怒汉","shiernuhan","senh","12 Angry Men","12怒汉","十二怒汉"],["素媛","suyuan","sy","소원","许愿","希望：为爱重生"],["猫鼠游戏","maoshuyouxi","msyx","Catch Me If You Can","逍遥法外","捉智双雄"],["天空之城","tiankongzhicheng","tkzc","天空の城ラピュタ","天空之城拉普他","空中城堡拉普他"],["鬼子来了","guizilaile","gzll","Devils on the Doorstep"],["摔跤吧！爸爸","shuaijiaobababa","sjbbb","Dangal","我和我的冠军女儿","打死不离3父女"],["少年派的奇幻漂流","shaonianpaideqihuanpiaoliu","snpdqhpl","Life of Pi","少年Pi的奇幻漂流","漂流少年Pi"],["死亡诗社","siwangshishe","swss","Dead Poets Society","暴雨骄阳","春风化雨"],["指环王2：双塔奇兵","zhihuanwang2shuangtaqibing","zhw2stqb","The Lord of the Rings: The Two Towers","魔戒二部曲：双城奇谋","指环王II：双塔"],["钢琴家","gangqinjia","gqj","The Pianist","钢琴战曲","战地琴人"],["绿皮书","lpishu","lps","Green Book","绿簿旅友","幸福绿皮书"],["大话西游之月光宝盒","dahuaxiyouzhiyueguangbaohe","dhxyzygbh","西遊記第壹佰零壹回之月光寶盒","西游记101回月光宝盒","齐天大圣东游记"],["何以为家","heyiweijia","hywj","كفرناحوم","迦百农","星仔打官司"],["闻香识女人","wenxiangshinren","wxsnr","Scent of a Woman","女人香","女人的芳香"],["大闹天宫","danaotiangong","dntg","大闹天宫 上下集","The Monkey King"],["黑客帝国","heikediguo","hkdg","The Matrix","22世纪杀人网络","廿二世纪杀人网络"],["指环王1：护戒使者","zhihuanwang1hujieshizhe","zhw1hjsz","The Lord of the Rings: The Fellowship of the Ring","指环王1：魔戒再现","指环王I：护戒使者"],["教父2","jiaofu2","jf2","The Godfather: Part II","教父续集","教父II"],["罗马假日","luomajiari","lmjr","Roman Holiday","金枝玉叶","罗马假期"],["狮子王","shiziwang","szw","The Lion King","狮子王3D"],["天堂电影院","tiantangdianyingyuan","ttdyy","Nuovo Cinema Paradiso","星光伴我心","新天堂乐园"],["饮食男女","yinshinann","ysnn","飲食男女","Eat Drink Man Woman"],["辩护人","bianhuren","bhr","변호인","逆权大状","正义辩护人"],["本杰明·巴顿奇事","benjiemingbadunqishi","bjmbdqs","The Curious Case of Benjamin Button","奇幻逆缘","班杰明的奇幻旅程"],["搏击俱乐部","bojijulebu","bjjlb","Fight Club","搏击会","斗阵俱乐部"],["美丽心灵","meilixinling","mlxl","A Beautiful Mind","有你终生美丽","美丽境界"],["穿条纹睡衣的男孩","chuantiaowenshuiyidenanhai","ctwsydnh","The Boy in the Striped Pajamas","穿条纹衣服的男孩","穿条纹衣的男孩"],["功夫","gongfu","gf","功夫3D","Kung Fu Hustle"],["哈利·波特与死亡圣器(下)","haliboteyusiwangshengqixia","hlbtyswsqx","Harry Potter and the Deathly Hallows: Part 2","哈利波特7：死神的圣物2(港","台)"],["两杆大烟枪","lianggandayanqiang","lgdyq","Lock, Stock and Two Smoking Barrels","够姜四小强","两根枪管"],["情书","qingshu","qs","Love Letter","When I Close My Eyes","Letters of Love"],["音乐之声","yinyuezhisheng","yyzs","The Sound of Music","仙乐飘飘处处闻","真善美"],["窃听风暴","qietingfengbao","qtfb","Das Leben der Anderen","窃听者","他人的生活"],["哈利·波特与阿兹卡班的囚徒","haliboteyuazikabandeqiutu","hlbtyazkbdqt","Harry Potter and the Prisoner of Azkaban","哈利波特3：阿兹卡班的逃犯(港","台)"],["阿凡达","afanda","afd","Avatar"],["西西里的美丽传说","xixilidemeilichuanshuo","xxldmlcs","Malèna","真爱伴我行","玛莲娜"],["看不见的客人","kanbujiandekeren","kbjdkr","Contratiempo","死无对证","布局"],["拯救大兵瑞恩","zhengjiudabingruien","zjdbre","Saving Private Ryan","雷霆救兵","抢救雷恩大兵"],["沉默的羔羊","chenmodegaoyang","cmdgy","The Silence of the Lambs","沉默的羔羊"],["还有明天","haiyoumingtian","hymt","C&#39;è ancora domani","明天还有梦","我们还有明天"],["小鞋子","xiaoxiezi","xxz","بچه های آسمان","天堂的孩子","小童鞋"],["蝴蝶效应","hudiexiaoying","hdxy","The Butterfly Effect","蝴蝶效应"],["布达佩斯大饭店","budapeisidafandian","bdpsdfd","The Grand Budapest Hotel","布达佩斯大酒店","欢迎来到布达佩斯大饭店"],["飞越疯人院","feiyuefengrenyuan","fyfry","One Flew Over the Cuckoo&#39;s Nest","飞越杜鹃窝","飞越喜鹊巢"],["禁闭岛","jinbidao","jbd","Shutter Island","不赦岛","隔离岛"],["心灵捕手","xinlingbushou","xlbs","Good Will Hunting","骄阳似我","心灵捕手"],["致命魔术","zhimingmoshu","zmms","The Prestige","死亡魔法","顶尖对决"],["低俗小说","disuxiaoshuo","dsxs","Pulp Fiction","危险人物","黑色追缉令"],["一一","yiyi","yy","Yi yi","Yi yi: A One and a Two"],["哈利·波特与密室","haliboteyumishi","hlbtyms","Harry Potter and the Chamber of Secrets","哈利波特2：消失的密室(港","台)"],["超脱","chaotuo","ct","Detachment","人间师格"],["喜剧之王","xijuzhiwang","xjzw","喜劇之王","King of Comedy"],["致命ID","zhimingid","zmi","Identity","杀人游戏","致命身份"],["杀人回忆","sharenhuiyi","srhy","살인의 추억","谋杀回忆","杀手回忆录"],["摩登时代","modengshidai","mdsd","Modern Times","The Masses","Les Temps modernes"],["加勒比海盗","jialebihaidao","jlbhd","Pirates of the Caribbean: The Curse of the Black Pearl","加勒比海盗1：黑珍珠号的诅咒","神鬼奇航：鬼盗船魔咒"],["春光乍泄","chunguangzhaxie","cgzx","春光乍洩","一起快乐","Happy Together"],["海豚湾","haitunwan","htw","The Cove","血色海湾","海湾"],["美国往事","meiguowangshi","mgws","Once Upon a Time in America","四海兄弟","义薄云天"],["七宗罪","qizongzui","qzz","Se7en","火线追缉令","7宗罪"],["红辣椒","honglajiao","hlj","パプリカ","盗梦侦探(港","台)"],["唐伯虎点秋香","tangbohudianqiuxiang","tbhdqx","唐伯虎點秋香","Flirting Scholar"],["狩猎","shoulie","sl","Jagten","诬网","谎言的烙印"],["寄生虫","jishengchong","jsc","기생충","寄生上流","上流寄生族"],["幽灵公主","youlinggongzhu","ylgz","もののけ姫","魔法公主","幽灵少女"],["甜蜜蜜","tianmimi","tmm","Comrades: Almost a Love Story"],["蝙蝠侠：黑暗骑士崛起","bianfuxiaheianqishijueqi","bfxhaqsjq","The Dark Knight Rises","蝙蝠侠前传3：黑暗骑士崛起","黑暗骑士：黎明升起"],["天书奇谭","tianshuqitan","tsqt","天书奇谭4K纪念版","The Legend of Sealed Book"],["茶馆","chaguan","cg","The Teahouse"],["超能陆战队","chaonengluzhandui","cnlzd","Big Hero 6","大英雄联盟","大英雄天团"],["第六感","diliugan","dlg","The Sixth Sense","鬼眼","灵异第六感"],["头脑特工队","tounaotegongdui","tntgd","Inside Out","玩转脑朋友","脑筋急转弯"],["7号房的礼物","7haofangdeliwu","7hfdlw","7번방의 선물","戆爸的礼物","7号囚房的礼物"],["爱在日落黄昏时","aizairiluohuanghunshi","azrlhhs","Before Sunset","日落巴黎","爱在日落巴黎时"],["爱在黎明破晓前","aizailimingpoxiaoqian","azlmpxq","Before Sunrise","情留半天","爱在黎明破晓时"],["哈利·波特与火焰杯","haliboteyuhuoyanbei","hlbtyhyb","Harry Potter and the Goblet of Fire","哈利波特4：火杯的考验(港","台)"],["未麻的部屋","weimadebuwu","wmdbw","Perfect Blue","蓝色恐惧(港","台)"],["被嫌弃的松子的一生","beixianqidesongzideyisheng","bxqdszdys","嫌われ松子の一生","花样奇缘","令人讨厌的松子的一生"],["借东西的小人阿莉埃蒂","jiedongxidexiaorenaliaidi","jdxdxralad","借りぐらしのアリエッティ","借物少女艾莉缇","借东西的小矮人亚莉亚蒂"],["重庆森林","chongqingsenlin","cqsl","重慶森林","Chungking Express"],["菊次郎的夏天","jucilangdexiatian","jcldxt","菊次郎の夏","菊次郎之夏","Kikujirô no natsu"],["入殓师","rulianshi","rls","おくりびと","礼仪师之奏鸣曲","礼仪师"],["时空恋旅人","shikonglianlren","skllr","About Time","回到最爱的一天","真爱每一天"],["断背山","duanbeishan","dbs","Brokeback Mountain","断臂山","BBM"],["剪刀手爱德华","jiandaoshouaidehua","jdsadh","Edward Scissorhands","幻海奇缘","剪刀手爱德华"],["玩具总动员3","wanjuzongdongyuan3","wjzdy3","Toy Story 3","反斗奇兵3","玩具的故事3"],["傲慢与偏见","aomanyupianjian","amypj","Pride & Prejudice","傲慢与偏见2005","Pride And Prejudice"],["勇敢的心","yonggandexin","ygdx","Braveheart","惊世未了缘","梅尔吉勃逊之英雄本色"],["驯龙高手","xunlonggaoshou","xlgs","How to Train Your Dragon","驯龙记"],["新世界","xinshijie","xsj","신세계","暗黑新世界","New World"],["消失的爱人","xiaoshideairen","xsdar","Gone Girl","失踪的女孩","失踪女孩"],["无人知晓","wurenzhixiao","wrzx","誰も知らない","谁知赤子心","无人知晓的夏日清晨"],["倩女幽魂","qiannyouhun","qnyh","倩女幽魂(87版)","倩女幽魂：妖魔道"],["花样年华","huayangnianhua","hynh","花樣年華","花样年华导演特别版","花样年华4K修复版"],["色，戒","sejie","sj","色|戒","色·戒"],["一个叫欧维的男人决定去死","yigejiaoouweidenanrenjuedingqusi","ygjowdnrjdqs","En man som heter Ove","明天别再来敲门","想死冇咁易"],["教父3","jiaofu3","jf3","The Godfather: Part III","教父第三集","教父 III"],["怪兽电力公司","guaishoudianligongsi","gsdlgs","Monsters, Inc.","怪兽公司","怪物公司"],["九品芝麻官","jiupinzhimaguan","jpzmg","九品芝麻官之白面包青天","Hail the Judge"],["完美的世界","wanmeideshijie","wmdsj","A Perfect World","强盗保镳"],["天使爱美丽","tianshiaimeili","tsaml","Le Fabuleux destin d&#39;Amélie Poulain","艾蜜莉的异想世界","天使艾米莉"],["小森林 夏秋篇","xiaosenlinxiaqiupian","xslxqp","リトル・フォレスト 夏・秋","小森食光","夏秋篇"],["哪吒闹海","nezhanaohai","nznh","Prince Nezha&#39;s Triumph Against Dragon King","Nezha Conquers the Dragon King"],["被解救的姜戈","beijiejiudejiangge","bjjdjg","Django Unchained","被解放的姜戈","决杀令"],["阳光灿烂的日子","yangguangcanlanderizi","ygcldrz","In the Heat of the Sun"],["侧耳倾听","ceerqingting","ceqt","耳をすませば","心之谷","梦幻街少女"],["釜山行","fushanxing","fsx","부산행","尸杀列车","尸速列车"],["幸福终点站","xingfuzhongdianzhan","xfzdz","The Terminal","机场客运站","航站情缘"],["请以你的名字呼唤我","qingyinidemingzihuhuanwo","qyndmzhhw","Call Me by Your Name","以你的名字呼唤我(港","台)"],["神偷奶爸","shentounaiba","stnb","Despicable Me","卑鄙的我","坏蛋奖门人"],["喜宴","xiyan","xy","囍宴","The Wedding Banquet"],["小森林 冬春篇","xiaosenlindongchunpian","xsldcp","リトル・フォレスト 冬・春","小森食光","冬春篇"],["机器人之梦","jiqirenzhimeng","jqrzm","Robot Dreams","再见机器人","汪汪梦里人"],["告白","gaobai","gb","自白","母亲"],["萤火之森","yinghuozhisen","yhzs","蛍火の杜へ","萤火之社","Hotarubi no mori e"],["七武士","qiwushi","qws","七人の侍","七侠四义","七剑客"],["头号玩家","touhaowanjia","thwj","Ready Player One","玩家一号","挑战者1号"],["玛丽和麦克斯","malihemaikesi","mlhmks","Mary and Max","玛丽和马克思","巧克力情缘"],["心灵奇旅","xinlingqil","xlql","Soul","灵魂奇遇记","灵魂急转弯"],["模仿游戏","mofangyouxi","mfyx","The Imitation Game","解码游戏","模拟游戏"],["惊魂记","jinghunji","jhj","Psycho","精神病患者","触目惊心"],["背靠背，脸对脸","beikaobeilianduilian","bkbldl","背对背，脸对脸","Back to Back, Face to Face"],["大鱼","dayu","dy","Big Fish","大鱼奇缘","大智若鱼"],["高山下的花环","gaoshanxiadehuahuan","gsxdhh","卫国军魂","Wreaths at the Foot of the Mountain"],["你的名字。","nidemingzi","ndmz","君の名は。","你的名字","君之名"],["末路狂花","molukuanghua","mlkh","Thelma & Louise","塞尔玛与路易丝"],["血战钢锯岭","xuezhangangjuling","xzgjl","Hacksaw Ridge","钢锯岭","钢铁英雄"],["射雕英雄传之东成西就","shediaoyingxiongzhuanzhidongchengxijiu","sdyxzzdcxj","射鵰英雄傳之東成西就","东成西就","大英雄 (日本)"],["我是山姆","woshishanmu","wssm","I Am Sam","不一样的爸爸","他不笨，他是我爸爸"],["阳光姐妹淘","yangguangjiemeitao","ygjmt","써니","阳光姊妹淘","桑尼"],["黑客帝国3：矩阵革命","heikediguo3juzhengeming","hkdg3jzgm","The Matrix Revolutions","22世纪杀人网络3：惊变世纪","骇客任务完结篇：最后战役"],["恐怖直播","kongbuzhibo","kbzb","더 테러 라이브","死亡“动”新闻","恐怖攻击直播"],["谍影重重3","dieyingchongchong3","dycc3","The Bourne Ultimatum","叛谍追击3：最后通牒","神鬼认证：最后通牒"],["小丑","xiaochou","xc","Joker","小丑起源电影：罗密欧","Romeo"],["无间道2","wujiandao2","wjd2","無間道II","无间道前传","Infernal Affairs II"],["三块广告牌","sankuaiguanggaopai","skggp","Three Billboards Outside Ebbing, Missouri","广告牌杀人事件","意外"],["电锯惊魂","dianjujinghun","djjh","Saw","恐惧斗室","夺魂锯"],["达拉斯买家俱乐部","dalasimaijiajulebu","dlsmjjlb","Dallas Buyers Club","续命枭雄","药命俱乐部"],["疯狂原始人","fengkuangyuanshiren","fkysr","The Croods","古鲁家族(港","台)"],["疯狂的石头","fengkuangdeshitou","fkdst","Crazy Stone"],["雨中曲","yuzhongqu","yzq","Singin&#39; in the Rain","万花嬉春(港","台)"],["绿里奇迹","lliqiji","llqj","The Green Mile","绿色奇迹","绿色英里"],["2001太空漫游","2001taikongmanyou","2tkmy","2001: A Space Odyssey","2001：星际漫游","2001：太空奥德赛"],["爱在午夜降临前","aizaiwuyejianglinqian","azwyjlq","Before Midnight","情约半生","爱在午夜希腊时"],["海街日记","haijieriji","hjrj","海街diary","海街女孩日记","Kamakura Diary"],["心迷宫","xinmigong","xmg","殡棺","The Coffin in the Mountain"],["记忆碎片","jiyisuipian","jysp","Memento","凶心人","记忆拼图"],["上帝之城","shangdizhicheng","sdzc","Cidade de Deus","无主之城","无法无天"],["风之谷","fengzhigu","fzg","風の谷のナウシカ","风谷少女","Kaze no tani no Naushika"],["英雄本色","yingxiongbense","yxbs","A Better Tomorrow","Gangland Boss"],["恐怖游轮","kongbuyoulun","kbyl","Triangle","汪洋血迷宮","轮回三角"],["纵横四海","zonghengsihai","zhsh","縱橫四海","Once a Thief"],["芙蓉镇","furongzhen","frz","Hibiscus Town"],["无敌破坏王","wudipohuaiwang","wdphw","Wreck-It Ralph","破坏王拉尔夫","破坏王大冒险"],["魔女宅急便","monzhaijibian","mnzjb","魔女の宅急便","魔女琪琪","小魔女限时专送"],["牯岭街少年杀人事件","gulingjieshaoniansharenshijian","gljsnsrsj","牯嶺街少年殺人事件","A Brighter Summer Day"],["东京教父","dongjingjiaofu","djjf","東京ゴッドファーザーズ","Tokyo Godfathers"],["小偷家族","xiaotoujiazu","xtjz","万引き家族","Shoplifters","Une Affaire de Famille"],["冰川时代","bingchuanshidai","bcsd","Ice Age","冰河世纪","冰原历险记"],["卢旺达饭店","luwangdafandian","lwdfd","Hotel Rwanda","卢安达饭店"],["忠犬八公物语","zhongquanbagongwuyu","zqbgwy","ハチ公物語","八千公物语","阿八的故事"],["白日梦想家","bairimengxiangjia","brmxj","The Secret Life of Walter Mitty","发梦王大历险","白日梦冒险王"],["岁月神偷","suiyueshentou","syst","歲月神偷","1969太空漫游","Echoes Of The Rainbow"],["爱乐之城","ailezhicheng","alzc","La La Land","星声梦里人","乐来越爱你"],["花束般的恋爱","huashubandelianai","hsbdla","花束みたいな恋をした","她和他的恋爱花期","爱如花束 恋恋不忘"],["源代码","yuandaima","ydm","Source Code","启动原始码","危机解密"],["遗愿清单","yiyuanqingdan","yyqd","The Bucket List","玩转身前事","一路玩到挂"],["大佛普拉斯","dafopulasi","dfpls","The Great Buddha+"],["荒蛮故事","huangmangushi","hmgs","Relatos salvajes","蛮荒故事","生命中最抓狂的小事"],["大红灯笼高高挂","dahongdenglonggaogaogua","dhdlggg","Raise The Red Lantern","Épouses et concubines"],["疯狂的麦克斯4：狂暴之路","fengkuangdemaikesi4kuangbaozhilu","fkdmks4kbzl","Mad Max: Fury Road","末日先锋：战甲飞车","疯狂麦斯：愤怒道"],["可可西里","kekexili","kkxl","Kekexili: Mountain Patrol"],["波西米亚狂想曲","boximiyakuangxiangqu","bxmykxq","Bohemian Rhapsody","波希米亚狂想曲：摇滚传说","波希米亚狂想曲"],["你看起来好像很好吃","nikanqilaihaoxianghenhaochi","nkqlhxhhc","おまえうまそうだな","你看起来很好吃","你看上去好像很好吃"],["贫民窟的百万富翁","pinminkudebaiwanfuweng","pmkdbwfw","Slumdog Millionaire","一百万零一夜","贫民百万富翁"],["无耻混蛋","wuchihundan","wchd","Inglourious Basterds","希魔撞正杀人狂","恶棍特工"],["终结者2：审判日","zhongjiezhe2shenpanri","zjz2spr","Terminator 2: Judgment Day","未来战士2","魔鬼终结者2"],["城市之光","chengshizhiguang","cszg","City Lights","City Lights: A Comedy Romance in Pantomime","Lichter der Großstadt"],["哈利·波特与死亡圣器(上)","haliboteyusiwangshengqishang","hlbtyswsqs","Harry Potter and the Deathly Hallows: Part 1","哈利波特7：死神的圣物1(港","台)"],["爆裂鼓手","baoliegushou","blgs","Whiplash","鼓动真我","进击的鼓手"],["青蛇","qingshe","qs","Green Snake"],["东邪西毒","dongxiexidu","dxxd","東邪西毒","Ashes of Time"],["黑天鹅","heitiane","hte","Black Swan","夺命黑天鹅","霸王别鹅(豆友译名)"],["新龙门客栈","xinlongmenkezhan","xlmkz","新龍門客棧","New Dragon Gate Inn"],["千钧一发","qianjunyifa","qjyf","Gattaca","变种异煞","自然人"],["初恋这件小事","chulianzhejianxiaoshi","clzjxs","สิ่งเล็กเล็กที่เรียกว่า...รัก","初恋那件小事","暗恋那点小事"],["人工智能","rengongzhineng","rgzn","A.I. Artificial Intelligence","AI人工智慧"],["崖上的波妞","yashangdeboniu","ysdbn","崖の上のポニョ","悬崖上的金鱼姬","悬崖上的金鱼公主"],["彗星来的那一夜","huixinglaidenayiye","hxldnyy","Coherence","相干性","相干效应"],["哈利·波特与凤凰社","haliboteyufenghuangshe","hlbtyfhs","Harry Potter and the Order of the Phoenix","哈利波特5：凤凰会的密令(港","台)"],["虎口脱险","hukoutuoxian","hktx","La grande vadrouille","横冲直撞出重围","大進擊"],["雨人","yuren","yr","Rain Man","手足情未了","手足情深"],["海边的曼彻斯特","haibiandemanchesite","hbdmcst","Manchester by the Sea","情系海边之城"],["火星救援","huoxingjiuyuan","hxjy","The Martian","火星任务","绝地救援"],["罗生门","luoshengmen","lsm","羅生門","Rashomon"],["冰雪奇缘","bingxueqiyuan","bxqy","Frozen","魔雪奇缘","冰雪大冒险"],["恋恋笔记本","lianlianbijiben","llbjb","The Notebook","忘了·忘不了","手札情缘"],["黑客帝国2：重装上阵","heikediguo2zhongzhuangshangzhen","hkdg2zzsz","The Matrix Reloaded","22世纪杀人网络2：决战未来","骇客任务：重装上阵"],["真爱至上","zhenaizhishang","zazs","Love Actually","真的恋爱了","爱是您，爱是我"],["蜘蛛侠：平行宇宙","zhizhuxiapingxingyuzhou","zzxpxyz","Spider-Man: Into the Spider-Verse","蜘蛛侠：新纪元","蜘蛛人：新宇宙"],["谍影重重2","dieyingchongchong2","dycc2","The Bourne Supremacy","叛谍追击2：机密圈套","神鬼认证：神鬼疑云"],["步履不停","bulbuting","blbt","歩いても 歩いても","横山家之味(港","台)"],["千年女优","qianniannyou","qnny","千年女優","Millennium Actress"],["奇迹男孩","qijinanhai","qjnh","Wonder","奇迹"],["血观音","xueguanyin","xgy","血觀音","修罗花","The Bold, the Corrupt, and the Beautiful"],["战争之王","zhanzhengzhiwang","zzzw","Lord of War","军火之王(台","港)"],["攻壳机动队","gongkejidongdui","gkjdd","攻殻機動隊","Ghost in the Shell"],["小姐","xiaojie","xj","아가씨","下女诱罪","下女的诱惑"],["血钻","xuezuan","xz","Blood Diamond","血钻石","血腥钻石"],["隐藏人物","yincangrenwu","ycrw","Hidden Figures","NASA无名英雌","关键少数"],["美食总动员","meishizongdongyuan","mszdy","Ratatouille","料理鼠王","五星级大鼠"],["谍影重重","dieyingchongchong","dycc","The Bourne Identity","叛谍追击","神鬼认证"],["以他人之名","yitarenzhiming","ytrzm"],["克里夫·布斯的惊险再冒险","kelifubusidejingxianzaimaoxian","klfbsdjxzmx"],["墨","mo","m"],["人生来点甜","renshenglaidiantian","rsldt"],["恶未眠","eweimian","ewm"],["罗摩衍那：传奇崛起","luomoyannachuanqijueqi","lmyncqjq"],["可能的爱","kenengdeai","knda"],["峡湾","xiawan","xw"],["夜店小子","yedianxiaozi","ydxz"],["泥面人","nimianren","nmr"],["故土","gutu","gt"],["纸老虎","zhilaohu","zlh"],["黑球","heiqiu","hq"],["无处安放我的双眼","wuchuanfangwodeshuangyan","wcafwdsy"],["戴高乐之战：淬炼时代","daigaolezhizhancuilianshidai","dglzzclsd"],["冷藏","lengcang","lc"],["突如其来","turuqilai","trql"],["编个丈夫","biangezhangfu","bgzf"],["雷·古恩：黑暗星城","leiguenheianxingcheng","lgehaxc"],["我们不是什么","womenbushishenme","wmbssm"],["罗斯","luosi","ls"],["疯了！我女友是女性主义者","fenglewonyoushinxingzhuyizhe","flwnysnxzyz"],["我演洛奇","woyanluoqi","wylq"],["鬼影战士","guiyingzhanshi","gyzs"],["心迷宫之三重罪","xinmigongzhisanchongzui","xmgzscz"],["蚊子杯：最后一役","wenzibeizuihouyiyi","wzbzhyy"],["懦夫","nuofu","nf"],["挖掘者","wajuezhe","wjz"],["去你的岛","qunidedao","qndd"],["古宅老友记：巴顿庄园鬼上身","guzhailaoyoujibadunzhuangyuanguishangshen","gzlyjbdzygss"],["童话继姐妹","tonghuajijiemei","thjjm"],["欢迎来龙餐馆","huanyinglailongcanguan","hyllcg"],["寒夜怪谈","hanyeguaitan","hygt"],["逃出布迪秀","taochubudixiu","tcbdx"],["米诺陶","minuotao","mnt"],["每时每刻","meishimeike","msmk"],["想你了","xiangnile","xnl"],["八仙！","baxian","bx"],["蜡笔小新：离奇古怪！我的妖怪假期","labixiaoxinliqiguguaiwodeyaoguaijiaqi","lbxxlqggwdygjq"],["蜘蛛侠：崭新之日","zhizhuxiazhanxinzhiri","zzxzxzr"],["干一票大的","ganyipiaodade","gypdd"],["激情邀约","jiqingyaoyue","jqyy"],["挽救计划","wanjiujihua","wjjh"],["维多利亚时代的精神病人","weiduoliyashidaidejingshenbingren","wdlysddjsbr"],["玩具总动员5","wanjuzongdongyuan5","wjzdy5"],["社交清算","shejiaoqingsuan","sjqs"],["瘴气营地的青春性事与死亡","zhangqiyingdideqingchunxingshiyusiwang","zqyddqcxsysw"],["温柔以待","wenrouyidai","wryd"],["奥德赛","aodesai","ads"],["我们的救赎","womendejiushu","wmdjs"],["诺曼底72小时","nuomandi72xiaoshi","nmd7xs"],["超级倒霉日","chaojidaomeiri","cjdmr"],["首演","shouyan","sy"],["误杀瞒天记3","wushamantianji3","wsmtj3"],["生化危机：爆发夜","shenghuaweijibaofaye","shwjbfy"],["空枪","kongqiang","kq"],["野兽之心","yeshouzhixin","yszx"],["克拉拉与太阳","kelalayutaiyang","kllyty"],["夜王","yewang","yw"],["杯雪·一战成名","beixueyizhanchengming","bxyzcm"],["错觉而已","cuojueeryi","cjey"],["黄金时段","huangjinshiduan","hjsd"],["狗狗的完美圣诞节","gougoudewanmeishengdanjie","ggdwmsdj"],["画廊主","hualangzhu","hlz"],["另一个妈妈","lingyigemama","lygmm"],["希望","xiwang","xw"],["寻找艾米丽","xunzhaoaimili","xzaml"],["鲸口脱险","jingkoutuoxian","jktx"],["茫然女王","mangrannwang","mrnw"],["末世行者","moshixingzhe","msxz"],["名侦探柯南：高速公路的堕天使","mingzhentankenangaosugongludeduotianshi","mztkngsglddts"],["不存在的罪人","bucunzaidezuiren","bczdzr"],["给阿嬷的情书","geiamodeqingshu","gamdqs"],["与王生活的男人","yuwangshenghuodenanren","ywshdnr"],["一个部门的诞生","yigebumendedansheng","ygbmdds"],["爱情假说","aiqingjiashuo","aqjs"],["入夜不再","ruyebuzai","rybz"],["我们不是陌生人","womenbushimoshengren","wmbsmsr"],["穿普拉达的女王2","chuanpuladadenwang2","cplddnw2"],["戴帽子的猫","daimaozidemao","dmzdm"],["后室","houshi","hs"],["多萝西","duoluoxi","dlx"],["忘却之岛","wangquezhidao","wqzd"],["逃出绝命街","taochujuemingjie","tcjmj"],["爱情抓马","aiqingzhuama","aqzm"],["迷鼠","mishu","ms"],["我，许可","woxuke","wxk"],["利未记","liweiji","lwj"],["绵羊侦探团","mianyangzhentantuan","myztt"],["老千4：别西卜之歌","laoqian4biexibuzhige","lq4bxbzg"],["求救信号","qiujiuxinhao","qjxh"],["燃烧吧！爸爸","ranshaobababa","rsbbb"],["金哲","jinzhe","jz"],["幸运有八只触手","xingyunyoubazhichushou","xyybzcs"],["泡泡糖女孩","paopaotangnhai","pptnh"],["揭秘日","jiemiri","jmr"],["敦煌英雄","dunhuangyingxiong","dhyx"],["终极面试","zhongjimianshi","zjms"],["超时空辉夜姬！","chaoshikonghuiyeji","cskhyj"],["哪吒之魔童闹海","nezhazhimotongnaohai","nzzmtnh"],["浪浪山小妖怪","langlangshanxiaoyaoguai","llsxyg"],["镖人：风起大漠","biaorenfengqidamo","brfqdm"],["南京照相馆","nanjingzhaoxiangguan","njzxg"],["捕风追影","bufengzhuiying","bfzy"],["飞驰人生3","feichirensheng3","fcrs3"],["长安的荔枝","changandelizhi","cadlz"],["功夫女足","gongfunzu","gfnz"],["罗小黑战记2","luoxiaoheizhanji2","lxhzj2"],["年会不能停！2","nianhuibunengting2","nhbnt2"],["火遮眼","huozheyan","hzy"],["唐探1900","tangtan1900","tt1"],["抓特务","zhuatewu","ztw"],["惊蛰无声","jingzhewusheng","jzws"],["戏台","xitai","xt"],["震耳欲聋","zheneryulong","zeyl"],["消失的人","xiaoshideren","xsdr"],["特立独行","teliduxing","tldx"],["大濛","dameng","dm"],["寒战1994","hanzhan1994","hz1"],["封神第二部：战火西岐","fengshendierbuzhanhuoxiqi","fsdebzhxq"],["射雕英雄传：侠之大者","shediaoyingxiongzhuanxiazhidazhe","sdyxzxzdz"],["毕正明的证明","bizhengmingdezhengming","bzmdzm"],["你行！你上！","nixingnishang","nxns"],["水饺皇后","shuijiaohuanghou","sjhh"],["刺杀小说家2","cishaxiaoshuojia2","csxsj2"],["花漾少女杀人事件","huayangshaonsharenshijian","hysnsrsj"],["奇遇","qiyu","qy"],["飞行家","feihangjia","fhj"],["用武之地","yongwuzhidi","ywzd"],["翠湖","cuihu","ch"],["日掛中天","riguazhongtian","rgzt"],["聊斋：兰若寺","liaozhailanruosi","lzlrs"],["向阳·花","xiangyanghua","xyh"],["狂野时代","kuangyeshidai","kysd"],["东北警察故事3","dongbeijingchagushi3","dbjcgs3"],["阳光女子合唱团","yangguangnzihechangtuan","ygnzhct"],["星河入梦","xingherumeng","xhrm"],["双喜","shuangxi","sx"],["志愿军：浴血和平","zhiyuanjunyuxueheping","zyjyxhp"],["浪浪人生","langlangrensheng","llrs"],["匿杀","nisha","ns"],["天才游戏","tiancaiyouxi","tcyx"],["10间敢死队","10jiangansidui","1jgsd"],["蜂蜜的针","fengmidezhen","fmdz"],["蛟龙行动","jiaolongxingdong","jlxd"],["恶意","eyi","ey"],["我的妈耶","wodemaye","wdmy"],["森中有林","senzhongyoulin","szyl"],["女孩","nhai","nh"],["寻秦记","xunqinji","xqj"],["我看见两朵一样的云","wokanjianliangduoyiyangdeyun","wkjldyydy"],["风林火山","fenglinhuoshan","flhs"],["人生开门红","renshengkaimenhong","rskmh"],["魔方小姐","mofangxiaojie","mfxj"],["群星闪耀时","qunxingshanyaoshi","qxsys"],["大风杀","dafengsha","dfs"],["爆水管","baoshuiguan","bsg"],["不说话的爱","bushuohuadeai","bshda"],["无名之辈：否极泰来","wumingzhibeipijitailai","wmzbpjtl"],["三国的星空第一部","sanguodexingkongdiyibu","sgdxkdyb"],["7天","7tian","7t"],["猎金·游戏","liejinyouxi","ljyx"],["菜肉馄饨","cairouhuntun","crht"],["熊出没·年年有熊","xiongchumoniannianyouxiong","xcmnnyx"],["今晚正好","jinwanzhenghao","jwzh"],["时间之子","shijianzhizi","sjzz"],["过家家","guojiajia","gjj"],["拼桌","pinzhuo","pz"],["熊猫计划之部落奇遇记","xiongmaojihuazhibuluoqiyuji","xmjhzblqyj"],["马腾你别走","matengnibiezou","mtnbz"],["96分钟：列车爆炸案","96fenzhongliechebaozhaan","9fzlcbza"],["三滴血","sandixue","sdx"],["不成功穿越指南","buchenggongchuanyuezhinan","bcgcyzn"],["轻于鸿毛","qingyuhongmao","qyhm"],["生息之地","shengxizhidi","sxzd"],["大唐妖探","datangyaotan","dtyt"],["假爸爸","jiababa","jbb"],["独一无二","duyiwuer","dywe"],["不过是上班","buguoshishangban","bgssb"],["苍茫的天涯是我的爱","cangmangdetianyashiwodeai","cmdtyswda"],["熊出没·重启未来","xiongchumochongqiweilai","xcmcqwl"],["非传统浪漫关系","feichuantonglangmanguanxi","fctlmgx"],["阳光照耀青春里","yangguangzhaoyaoqingchunli","ygzyqcl"],["好东西","haodongxi","hdx"],["哪吒之魔童降世","nezhazhimotongjiangshi","nzzmtjs"],["复仇者联盟4：终局之战","fuchouzhelianmeng4zhongjuzhizhan","fczlm4zjzz"],["奥本海默","aobenhaimo","abhm"],["细水长流","xishuichangliu","xscl"],["熊洞","xiongdong","xd"],["蝙蝠侠：骑士陨落 第二部","bianfuxiaqishiyunluodierbu","bfxqsyldeb"],["交换身份过圣诞","jiaohuanshenfenguoshengdan","jhsfgsd"],["丢失的圣诞礼物","diushideshengdanliwu","dsdsdlw"],["卡西莫多：巴黎灵魂","kaximoduobalilinghun","kxmdbllh"],["海豹小子","haibaoxiaozi","hbxz"],["风雪同舟","fengxuetongzhou","fxtz"],["守护星","shouhuxing","shx"],["马登","madeng","md"],["心乡迷踪","xinxiangmizong","xxmz"],["余命一年买男人","yumingyinianmainanren","ymynmnr"],["金童","jintong","jt"],["小丑回魂：德里故事","xiaochouhuihundeligushi","xchhdlgs"],["失控撞劫","shikongzhuangjie","skzj"],["非常治疗师","feichangzhiliaoshi","fczls"],["颂乐人偶 剧场版","songlerenoujuchangban","slrojcb"],["偷天父子兵","toutianfuzibing","ttfzb"],["火柴盒大电影","huochaihedadianying","hchddy"],["人性本兽","renxingbenshou","rxbs"],["天启Z：新世界","tianqizxinshijie","tqzxsj"],["灵魂摆渡·公主梦","linghunbaidugongzhumeng","lhbdgzm"],["致命录像带：混音带","zhimingluxiangdaihunyindai","zmlxdhyd"],["复活男","fuhuonan","fhn"],["大学炸弹客","daxuezhadanke","dxzdk"],["理智与情感","lizhiyuqinggan","lzyqg"],["一击3","yiji3","yj3"],["最佳舞伴","zuijiawuban","zjwb"],["实习生","shixisheng","sxs"],["最后之吻","zuihouzhiwen","zhzw"],["M.I.S.S.I.O.N. 歌剧般的潜入搜查官","missiongejubandeqianrusouchaguan","mgjbdqrscg"],["天才谋杀法","tiancaimoushafa","tcmsf"],["一生所爱","yishengsuoai","yssa"],["为了你的母亲","weilenidemuqin","wlndmq"],["拨乱行动","boluanxingdong","blxd"],["疯癫老人日记","fengdianlaorenriji","fdlrrj"],["护肝人","huganren","hgr"],["百分之十(电影版)","baifenzhishidianyingban","bfzsdyb"],["成为休曼","chengweixiuman","cwxm"],["起义","qiyi","qy"],["登峰传奇：丹增诺盖","dengfengchuanqidanzengnuogai","dfcqdzng"],["不择手段","buzeshouduan","bzsd"],["埃尔西诺","aierxinuo","aexn"],["逃亡者","taowangzhe","twz"],["坠落2：死点","zhuiluo2sidian","zl2sd"],["雨光","yuguang","yg"],["数到三","shudaosan","sds"],["魔法少女小圆：沃普尔吉斯的回天","mofashaonxiaoyuanwopuerjisidehuitian","mfsnxywpejsdht"],["耳语者","eryuzhe","eyz"],["最后的曙光","zuihoudeshuguang","zhdsg"],["蝙蝠侠：骑士陨落 第一部：骑士陨落","bianfuxiaqishiyunluodiyibuqishiyunluo","bfxqsyldybqsyl"],["灵魂摆渡·天女之梦","linghunbaidutiannzhimeng","lhbdtnzm"],["灵魂摆渡·蝴蝶梦","linghunbaiduhudiemeng","lhbdhdm"],["夜巡毒枭","yexunduxiao","yxdx"],["忘年之约","wangnianzhiyue","wnzy"],["歪心狼对阵ACME","waixinlangduizhenacme","wxldza"],["潜伏6","qianfu6","qf6"],["流浪地球","liulangdiqiu","lldq"],["流浪地球2","liulangdiqiu2","lldq2"],["飞驰人生","feichirensheng","fcrs"],["飞驰人生2","feichirensheng2","fcrs2"],["疯狂动物城2","fengkuangdongwucheng2","fkdwc2"],["速度与激情","suduyujiqing","sdyjq"],["速度与激情10","suduyujiqing10","sdyjq1"],["误杀","wusha","ws"],["误杀2","wusha2","ws2"],["误杀3","wusha3","ws3"],["复仇者联盟","fuchouzhelianmeng","fczlm"],["封神第一部：朝歌风云","fengshendiyibuchaogefengyun","fsdybcgfy"],["熊出没之夺宝熊兵","xiongchumozhiduobaoxiongbing","xcmzdbxb"],["唐人街探案","tangrenjietanan","trjta"],["唐人街探案2","tangrenjietanan2","trjta2"],["唐人街探案3","tangrenjietanan3","trjta3"],["夏洛特烦恼","xialuotefannao","xltfn"],["西虹市首富","xihongshishoufu","xhssf"],["独行月球","duxingyueqiu","dxyq"],["热辣滚烫","relaguntang","rlgt"],["满江红","manjianghong","mjh"],["一代宗师","yidaizongshi","ydzs"],["你好，李焕英","nihaolihuanying","nhlhy"],["长津湖","changjinhu","cjh"],["红海行动","honghaixingdong","hhxd"],["战狼2","zhanlang2","zl2"],["我们一起摇太阳","womenyiqiyaotaiyang","wmyqyty"],["阿凡达：水之道","afandashuizhidao","afdszd"],["阿凡达：火与烬","afandahuoyujin","afdhyj"],["人生大事","renshengdashi","rsds"],["长安三万里","changansanwanli","caswl"],["你好世界","nihaoshijie","nhsj"],["繁花","fanhua","fh"],["白蛇：浮生","baishefusheng","bsfs"],["头脑特工队2","tounaotegongdui2","tntgd2"],["蜘蛛侠：纵横宇宙","zhizhuxiazonghengyuzhou","zzxzhyz"],["鬼灭之刃：无限城篇","guimiezhirenwuxianchengpian","gmzrwxcp"],["碟中谍8：最终清算","diezhongdie8zuizhongqingsuan","dzd8zzqs"],["沙丘","shaqiu","sq"],["沙丘2","shaqiu2","sq2"]];
+const $=s=>document.querySelector(s)
+const input=$('input'),hints=$('#hints'),result=$('#results'),similar=$('#similar'),statusText=$('#status')
+const names={so:'360 影视',bili:'哔哩哔哩'}
+const byTitle=titleIndex(titles,Fuse)
+const localFilms=[{"src":"so","id":"hqnnYhH1QHLASx","title":"星际穿越","year":"2020","genre":"剧情","director":"克里斯托弗·诺兰","lines":[{"site":"哔哩哔哩","url":"https://www.bilibili.com/bangumi/play/ep285026","official":true},{"site":"优酷","url":"https://v.youku.com/video?vid=XODkzNzA4ODM2","official":true,"access":"会员"},{"site":"爱奇艺","url":"https://www.iqiyi.com/v_19rr7qhp7c.html","official":true,"access":"会员"},{"site":"腾讯视频","url":"https://v.qq.com/x/cover/c2seabnsfozypl8/f0029vensxx.html","official":true,"access":"会员"}]},{"src":"so","id":"hqbpakcoQHH6Sx","title":"让子弹飞","year":"2010","genre":"剧情","director":"姜文","lines":[{"site":"哔哩哔哩","url":"https://www.bilibili.com/bangumi/play/ep199612","official":true}]},{"src":"so","id":"hqPnZhH4R0b3Th","title":"流浪地球","year":"2020","genre":"科幻","director":"郭帆","lines":[{"site":"哔哩哔哩","url":"https://www.bilibili.com/bangumi/play/ep320702","official":true},{"site":"优酷","url":"https://v.youku.com/video?vid=XNDE0ODQ5NzczNg%3D%3D","official":true,"access":"会员"},{"site":"爱奇艺","url":"https://www.iqiyi.com/v_19rrfe142o.html","official":true,"access":"会员"},{"site":"腾讯视频","url":"https://v.qq.com/x/cover/3fvg46217gw800n/h0030qj4fov.html","official":true,"access":"会员"},{"site":"芒果TV","url":"https://www.mgtv.com/b/321423/5546935.html","official":true,"access":"会员"},{"site":"乐视视频","url":"https://www.le.com/ptv/vplay/31577959.html","official":true,"access":"会员"}]},{"src":"so","id":"gqXmYUX4SHPASR","title":"肖申克的救赎","year":"1994","genre":"剧情","director":"弗兰克·德拉邦特","lines":[{"site":"哔哩哔哩","url":"https://www.bilibili.com/bangumi/play/ep284310","official":true},{"site":"优酷","url":"https://v.youku.com/video?vid=XMjgwNDkwNzE2","official":true,"access":"会员"},{"site":"爱奇艺","url":"https://www.iqiyi.com/v_19rra0h3wg.html","official":true,"access":"会员"},{"site":"腾讯视频","url":"https://v.qq.com/x/cover/1o29ui77e85grdr/h0022ah1yrf.html","official":true,"access":"会员"}]},{"src":"so","id":"gKPkY0jBQnn2Sx","title":"无间道","year":"2003","genre":"动作","director":"刘伟强","lines":[{"site":"优酷","url":"https://v.youku.com/video?vid=XNTY0ODE0MzU2","official":true,"access":"会员"},{"site":"爱奇艺","url":"https://www.iqiyi.com/v_19rrjdhoug.html","official":true,"access":"会员"},{"site":"腾讯视频","url":"https://v.qq.com/x/cover/sg5p4qp1s6jbyj8/o0025wzpzfw.html","official":true,"access":"会员"}]},{"src":"so","id":"gqviYhH2RHTATh","title":"疯狂动物城","year":"2020","genre":"喜剧","director":"拜伦·霍华德","lines":[{"site":"哔哩哔哩","url":"https://www.bilibili.com/bangumi/play/ep777105","official":true},{"site":"优酷","url":"https://v.youku.com/video?vid=XMTU3MjI1MTk1Mg%3D%3D","official":true,"access":"会员"},{"site":"爱奇艺","url":"https://www.iqiyi.com/v_19rrlpltbg.html","official":true,"access":"会员"}]},{"src":"bili","id":"317366","title":"欢迎来龙餐馆","year":"2026","director":"文牧野","lines":[{"site":"哔哩哔哩","url":"https://www.bilibili.com/bangumi/play/ep8012073","official":true,"access":"大会员"}]},{"src":"bili","id":"28585","title":"星际穿越","year":"2014","director":"克里斯托弗·诺兰","lines":[{"site":"哔哩哔哩","url":"https://www.bilibili.com/bangumi/play/ep285026","official":true,"access":"大会员"}]}];
+const live=document.documentElement.dataset.mode==='live'; const srcList=live?['so','bili']:[]
+let active,choices=[],selected=-1,hintTimer,hintTicket=0
+function el(tag,text,parent,cls){
+ const node=document.createElement(tag)
+ node.textContent=text
+ if(cls)node.className=cls
+ parent.append(node)
+ return node
+}
+function button(text,parent,action,cls){
+ const b=el('button',text,parent,cls)
+ b.type='button'
+ b.onclick=action
+ return b
+}
+function hideHints(){
+ clearTimeout(hintTimer)
+ hintTicket++
+ selected=-1
+ input.removeAttribute('aria-activedescendant')
+ input.setAttribute('aria-expanded','false')
+ hints.hidden=true
+}
+function paintHints(){
+ hints.replaceChildren()
+ for(const [i,item] of choices.entries()){
+  const b=button('',hints,()=>start(item.title,true),'hint')
+  b.id='h'+i
+  b.tabIndex=-1
+  b.setAttribute('role','option')
+  b.setAttribute('aria-selected',i===selected)
+  el('span',item.title,b)
+  if(item.year)el('small',item.year,b)
+  else if(item.score>=3)el('small','相似片名',b)
+ }
+ hints.hidden=choices.length===0
+ input.setAttribute('aria-expanded',!hints.hidden)
+}
+async function api(path,signal){
+ const response=await fetch('./api/'+path,{signal:signal?AbortSignal.any([signal,AbortSignal.timeout(12000)]):AbortSignal.timeout(8000)})
+ if(!response.ok)throw Error('暂时无法连接')
+ return response.json()
+}
+const wordCache=new Map()
+async function associations(q){
+ if(wordCache.has(q))return wordCache.get(q)
+ if(!live)return []; const {value}=await api('db?q='+encodeURIComponent(q))
+ if(wordCache.size>=50)wordCache.delete(wordCache.keys().next().value)
+ wordCache.set(q,value)
+ return value
+}
+function combine(local,more){
+ const merged=new Map(local.map(r=>[norm(r.title),r]))
+ for(const r of more){
+  const k=norm(r.title)
+  const existing=merged.get(k)
+  if(!existing)merged.set(k,r)
+  else if(r.year&&!existing.year)merged.set(k,{...existing,year:r.year})
+ }
+ return [...merged.values()].slice(0,7)
+}
+function updateHints(){
+ hideHints()
+ const q=cleanQuery(input.value),ticket=hintTicket
+ if(!norm(q))return
+ const local=byTitle(q)
+ choices=local
+ paintHints()
+ if(q.length<2||!/[\u3400-\u9fff]/.test(q))return
+ hintTimer=setTimeout(async()=>{
+  try{
+   const more=await associations(q)
+   if(ticket!==hintTicket||selected>=0)return
+   choices=combine(local,more)
+   paintHints()
+  }catch{ /* 本地片名仍可选择 */ }
+ },300)
+}
+input.addEventListener('input',e=>{if(!e.isComposing)updateHints()})
+input.addEventListener('compositionstart',hideHints)
+input.addEventListener('compositionend',updateHints)
+input.addEventListener('focus',updateHints)
+input.addEventListener('keydown',e=>{
+ if(e.isComposing)return
+ if(e.key==='Escape'||e.key==='Tab'){hideHints();return}
+ if(hints.hidden||!['ArrowUp','ArrowDown'].includes(e.key))return
+ e.preventDefault()
+ selected=(selected+(e.key==='ArrowDown'?1:selected===-1?0:-1)+choices.length)%choices.length
+ input.setAttribute('aria-activedescendant','h'+selected)
+ paintHints()
+ hints.children[selected].scrollIntoView({block:'nearest'})
+})
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.search'))hideHints()})
+$('form').onsubmit=e=>{
+ e.preventDefault()
+ if(selected>=0)start(choices[selected].title,true)
+ else start(input.value,false)
+}
+$('#quick').onclick=e=>{if(e.target.matches('button'))start(e.target.textContent,true)}
+$('.brand').onclick=()=>{
+ active?.controller.abort()
+ active=undefined
+ hideHints()
+ input.value=''
+ document.body.classList.remove('has-results')
+ $('#progress').hidden=true
+ $('#summary').hidden=true
+ result.replaceChildren()
+ similar.replaceChildren()
+ input.focus()
+}
+$('#info').onclick=()=>$('dialog').showModal()
+$('dialog button').onclick=()=>$('dialog').close()
+$('#report').onclick=()=>{
+ $('#summary').hidden=!$('#summary').hidden
+ $('#report').setAttribute('aria-expanded',!$('#summary').hidden)
+}
+function showRelated(state){
+ similar.replaceChildren()
+ const others=state.related.filter(x=>norm(x.title)!==norm(state.term)).slice(0,4)
+ if(state.term!==state.raw)button('搜原词「'+state.raw+'」',similar,()=>start(state.raw,true))
+ if(others.length)el('small','你可能想找',similar)
+ for(const r of others)button(r.title,similar,()=>start(r.title,true))
+}
+function start(value,literal){
+ const raw=cleanQuery(value)
+ if(!norm(raw)){input.focus();return}
+ hideHints()
+ active?.controller.abort()
+ const local=byTitle(raw),first=local[0]
+ const complete=first&&(first.score<1||local.length===1||first.score>=3&&first.score<4)&&!(/\d$/.test(raw)&&!norm(first.title).endsWith(norm(raw).slice(-1)))
+ const term=!literal&&complete?first.title:raw
+ const state={raw,term,related:local,controller:new AbortController(),states:new Map(),rows:[],pending:new Set(),filters:new Map(),closed:new Set(),opened:new Set(),done:false}
+ if(!live)state.rows=localFilms.filter(x=>norm(x.title).includes(norm(term))).map(x=>({...x,cached:true}));
+ active=state
+ input.value=term
+ input.blur()
+ document.body.classList.add('has-results')
+ $('#progress').hidden=false
+ $('#summary').hidden=true
+ $('#report').setAttribute('aria-expanded','false')
+ showRelated(state)
+ for(const src of srcList)state.states.set(src,'搜索中…')
+ render(state)
+ const more=raw.length>=2?associations(raw).then(found=>{
+  if(active!==state)return
+  state.related=combine(local,found)
+  showRelated(state)
+ }).catch(()=>{}):Promise.resolve()
+ Promise.all(srcList.map(src=>searchSite(state,src))).then(async()=>{
+  if(active!==state)return
+  if(live&&!state.rows.length&&!literal&&term===raw){
+   await more
+   if(active!==state)return
+   const correction=state.related.find(r=>norm(r.title)!==norm(raw)&&norm(r.title).length>=norm(raw).length-1)
+   if(correction&&norm(raw).length>=2&&!/\d$/.test(raw)){
+    state.term=correction.title
+    input.value=state.term
+    showRelated(state)
+    for(const src of srcList)state.states.set(src,'搜索中…')
+    render(state)
+    await Promise.all(srcList.map(src=>searchSite(state,src)))
+   }
+  }
+  state.done=true
+  render(state)
+ })
+}
+async function searchSite(state,src){
+ const signal=state.controller.signal
+ try {
+   const data=await api(src+'?q='+encodeURIComponent(state.term),signal)
+   if(signal.aborted)return
+   const rows=Array.isArray(data.value)?data.value:[]
+   state.states.set(src,data.cached?'历史收录，未实时核实':rows.length?'匹配 '+rows.length+' 条':'未找到匹配')
+   state.rows.push(...rows)
+ }catch{if(signal.aborted)return;state.states.set(src,'暂不可用')}
+ render(state)
+}
+const portals=[
+ ['腾讯视频',q=>'https://v.qq.com/x/search/?q='+encodeURIComponent(q)],
+ ['爱奇艺',q=>'https://so.iqiyi.com/so/q_'+encodeURIComponent(q)],
+ ['哔哩哔哩',q=>'https://search.bilibili.com/all?keyword='+encodeURIComponent(q)],
+ ['优酷',q=>'https://so.youku.com/search_video/q_'+encodeURIComponent(q)]
+]
+function openLink(parent,label,url,cls,aria){
+ const a=el('a',label,parent,cls)
+ a.href=url; a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label',aria)
+ return a
+}
+function render(state){
+ if(active!==state)return
+ const films=groupFilms(state.rows,state.term)
+ const exact=state.term!==state.raw?'已匹配「'+state.term+'」 · ':''
+ const count=films.reduce((n,f)=>n+f.lines.length,0)
+ statusText.textContent=exact+(live?(!state.done?'正在查询官方片源…':count?'找到 '+films.length+' 部 · '+count+' 个官方入口':'暂无匹配的官方正片入口'):(count?'历史收录 '+count+' 个官方入口 · ':'')+'在平台搜索「'+state.term+'」')
+ $('#report').hidden=!live
+ const summary=$('#summary')
+ summary.replaceChildren()
+ for(const [src,info] of state.states){const row=el('div','',summary,'bar');el('span',names[src],row);el('small',info,row)}
+ result.replaceChildren()
+ for(const f of films){
+  const article=el('article','',result)
+  el('h2',f.title,article)
+  const meta=[f.year,f.genre,f.director].filter(Boolean)
+  if(meta.length)el('p',meta.join(' · '),article,'meta')
+  for(const l of f.lines){
+    const row=el('div','',article,'row'),desc=el('div','',row)
+    el('b',l.site,desc);el('small',(l.cached?'历史收录 · ':'')+(l.access??'以平台为准'),desc)
+    openLink(row,'去官网',l.url,'soft',f.title+' · '+l.site+' · 去官网')
+  }
+ }
+ const card=el('article','',result)
+ el('h2','去平台搜索',card)
+ el('p','以下是该片名的平台搜索入口，不表示平台一定有正片。',card,'note')
+ const nav=el('div','',card,'tabs')
+ for(const [site,build] of portals)openLink(nav,site,build(state.term),'soft','在'+site+'搜索'+state.term)
+}
+</script><script type="text/plain" id="oss-notices">                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "{}"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright 2017 Kirollos Risk
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+
+MIT License
+
+Copyright (c) 2022-present zh-lx
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</script></body></html>
+
